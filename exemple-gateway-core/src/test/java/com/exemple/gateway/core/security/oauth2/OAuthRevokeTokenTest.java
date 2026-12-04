@@ -2,14 +2,21 @@ package com.exemple.gateway.core.security.oauth2;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import org.junit.jupiter.api.BeforeAll;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.OAuth2AccessToken;
+import org.springframework.security.oauth2.core.OAuth2AccessToken.TokenType;
 import org.springframework.session.Session;
 import org.springframework.session.SessionRepository;
-import org.springframework.test.context.ActiveProfiles;
 
 import com.exemple.gateway.core.GatewayServerTestConfiguration;
 import com.exemple.gateway.core.common.LoggingFilter;
@@ -26,7 +33,6 @@ import io.restassured.specification.RequestSpecification;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.mockwebserver.MockResponse;
 
-@ActiveProfiles("browser")
 @Slf4j
 class OAuthRevokeTokenTest extends GatewayServerTestConfiguration {
 
@@ -35,37 +41,43 @@ class OAuthRevokeTokenTest extends GatewayServerTestConfiguration {
 
     private RequestSpecification requestSpecification;
 
-    private SignedJWT accessToken;
-    private SignedJWT refreshToken;
-
     @Autowired
     private RSASSASigner signer;
 
-    @BeforeAll
-    void init() throws JOSEException {
-
-        var payloadAccessToken = new JWTClaimsSet.Builder()
-                .claim("user_name", "john_doe")
-                .audience("test")
-                .claim("scope", new String[] { "account:read" })
-                .build();
-
-        accessToken = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).build(), payloadAccessToken);
-        accessToken.sign(signer);
-
-        var payloadRefreshToken = new JWTClaimsSet.Builder()
-                .claim("user_name", "john_doe")
-                .audience("test")
-                .claim("scope", new String[] { "account:read" })
-                .build();
-
-        refreshToken = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).build(), payloadRefreshToken);
-        refreshToken.sign(signer);
-
-    }
+    private Session session;
 
     @BeforeEach
-    void before() {
+    void init() throws JOSEException {
+
+        requestSpecification = RestAssured.given().filters(new LoggingFilter(LOG)).port(this.localPort);
+
+        var jwtId = UUID.randomUUID().toString();
+        var payload = new JWTClaimsSet.Builder()
+                .jwtID(jwtId)
+                .claim("user_name", "john_doe")
+                .audience("test")
+                .claim("scope", new String[] { "account:read" })
+                .build();
+
+        var accessToken = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).build(), payload);
+        accessToken.sign(signer);
+
+        // And create session
+        session = repository.createSession();
+        OAuth2AuthorizedClient authorizedClient = new OAuth2AuthorizedClient(
+                ClientRegistration.withRegistrationId("exemple-user")
+                        .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                        .clientId("client-user")
+                        .redirectUri("/")
+                        .authorizationUri("/")
+                        .tokenUri("/")
+                        .build(),
+                "john doe",
+                new OAuth2AccessToken(TokenType.BEARER, accessToken.serialize(), Instant.now(), Instant.now().plusSeconds(3_600L)));
+        session.setAttribute(
+                "org.springframework.security.oauth2.client.web.server.WebSessionServerOAuth2AuthorizedClientRepository.AUTHORIZED_CLIENTS",
+                Map.of("exemple-user", authorizedClient));
+        repository.save(session);
 
         requestSpecification = RestAssured.given().filters(new LoggingFilter(LOG)).port(this.localPort);
 
@@ -74,14 +86,7 @@ class OAuthRevokeTokenTest extends GatewayServerTestConfiguration {
     @Test
     void revokeTokenSuccess() {
 
-        // Create session
-        var session = repository.createSession();
-        session.setAttribute("access_token", accessToken.serialize());
-        session.setAttribute("refresh_token", refreshToken.serialize());
-        repository.save(session);
-
-        // And mock client
-        authorizationServer.url("/ExempleAuthorization/oauth/revoke_token");
+        // Create mock authorization
         authorizationServer.enqueue(new MockResponse()
                 .setResponseCode(204));
 
@@ -101,14 +106,7 @@ class OAuthRevokeTokenTest extends GatewayServerTestConfiguration {
     @Test
     void revokeTokenFailure() {
 
-        // Create session
-        var session = repository.createSession();
-        session.setAttribute("access_token", accessToken.serialize());
-        session.setAttribute("refresh_token", refreshToken.serialize());
-        repository.save(session);
-
-        // And mock server
-        authorizationServer.url("/ExempleAuthorization/oauth/revoke_token");
+        // Create mock authorization
         authorizationServer.enqueue(new MockResponse()
                 .setResponseCode(500));
 

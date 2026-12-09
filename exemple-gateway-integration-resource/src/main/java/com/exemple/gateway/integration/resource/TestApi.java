@@ -1,6 +1,7 @@
 package com.exemple.gateway.integration.resource;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -24,6 +25,7 @@ public class TestApi {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    @PreAuthorize("hasAuthority('SCOPE_test:check')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @RequestMapping(value = "/{id}", method = RequestMethod.HEAD)
     public void head(@PathVariable("id") String id) {
@@ -32,6 +34,7 @@ public class TestApi {
 
     }
 
+    @PreAuthorize("hasAuthority('SCOPE_test:create')")
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
     public void post(@RequestBody JsonNode source) {
@@ -40,6 +43,7 @@ public class TestApi {
 
     }
 
+    @PreAuthorize("hasAuthority('SCOPE_test:update')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PatchMapping(value = "/{id}")
     public void update(@PathVariable("id") String id, @RequestBody ArrayNode patch) {
@@ -48,6 +52,7 @@ public class TestApi {
 
     }
 
+    @PreAuthorize("hasAuthority('SCOPE_test:read')")
     @GetMapping(value = "/{id}")
     public JsonNode get(@PathVariable("id") String id) {
 
@@ -57,6 +62,7 @@ public class TestApi {
 
     }
 
+    @PreAuthorize("hasAuthority('SCOPE_test:delete')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping(value = "/{id}")
     public void delete(@PathVariable("id") String id) {

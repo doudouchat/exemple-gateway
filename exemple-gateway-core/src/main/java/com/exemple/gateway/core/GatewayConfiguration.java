@@ -11,7 +11,7 @@ import org.springframework.web.reactive.config.WebFluxConfigurer;
 
 import com.exemple.gateway.core.filter.SetStatus200IfRedirectionGatewayFilterFactory;
 import com.exemple.gateway.core.security.GatewaySecurityConfiguration;
-import com.exemple.gateway.core.session.GatewaySessionConfiguration;
+import com.exemple.gateway.core.security.session.GatewaySessionConfiguration;
 
 @Configuration
 @EnableWebFlux

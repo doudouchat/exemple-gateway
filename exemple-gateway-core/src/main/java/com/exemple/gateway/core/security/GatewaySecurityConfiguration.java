@@ -11,6 +11,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.config.web.server.ServerHttpSecurity.CsrfSpec;
+import org.springframework.security.config.web.server.ServerHttpSecurity.LogoutSpec;
 import org.springframework.security.config.web.server.ServerHttpSecurity.RequestCacheSpec;
 import org.springframework.security.oauth2.client.ReactiveOAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.ReactiveOAuth2AuthorizedClientProvider;
@@ -48,8 +49,7 @@ public class GatewaySecurityConfiguration {
                 .securityContextRepository(NoOpServerSecurityContextRepository.getInstance())
                 .cors(Customizer.withDefaults())
                 .csrf(csrfCustomizer)
-                .anonymous(anonymous -> anonymous
-                        .principal("app"))
+                .anonymous(Customizer.withDefaults())
                 .requestCache((RequestCacheSpec requestCache) -> {
 
                     var webSessionServerRequestCache = new WebSessionServerRequestCache();
@@ -61,6 +61,7 @@ public class GatewaySecurityConfiguration {
                 })
                 .oauth2Login(Customizer.withDefaults())
                 .oauth2Client(Customizer.withDefaults())
+                .logout(LogoutSpec::disable)
                 .build();
     }
 

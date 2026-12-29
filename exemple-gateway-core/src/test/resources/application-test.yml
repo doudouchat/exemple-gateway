@@ -56,9 +56,10 @@ spring:
                -  id: authorization-revoke-token
                   uri: http://localhost:${authorization.port}
                   predicates:
-                  - Path=/ExempleAuthorization/oauth/revoke_token
+                  - Path=/logout
                   filters:
                   - TokenRelay=exemple-user
+                  - SetPath=/ExempleAuthorization/oauth/revoke_token
                   - OAuthRevokeToken=
                -  id: authorization-login
                   uri: http://localhost:${authorization.port}

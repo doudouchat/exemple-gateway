@@ -84,7 +84,7 @@ class OAuthRevokeTokenTest extends GatewayServerTestConfiguration {
     }
 
     @Test
-    void revokeTokenSuccess() {
+    void revokeTokenSuccess() throws InterruptedException {
 
         // Create mock authorization
         authorizationServer.enqueue(new MockResponse()
@@ -93,7 +93,7 @@ class OAuthRevokeTokenTest extends GatewayServerTestConfiguration {
         // When perform post
         Response response = requestSpecification
                 .cookie("JSESSIONID", session.getId())
-                .post("/ExempleAuthorization/oauth/revoke_token");
+                .post("/logout");
 
         // Then check response
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT.value());
@@ -101,10 +101,14 @@ class OAuthRevokeTokenTest extends GatewayServerTestConfiguration {
         // And check session
         assertThat(repository.findById(session.getId())).isNull();
 
+        // and check authorization
+        var request = authorizationServer.takeRequest();
+        assertThat(request.getPath()).isEqualTo("/ExempleAuthorization/oauth/revoke_token");
+
     }
 
     @Test
-    void revokeTokenFailure() {
+    void revokeTokenFailure() throws InterruptedException {
 
         // Create mock authorization
         authorizationServer.enqueue(new MockResponse()
@@ -113,13 +117,17 @@ class OAuthRevokeTokenTest extends GatewayServerTestConfiguration {
         // When perform post
         Response response = requestSpecification
                 .cookie("JSESSIONID", session.getId())
-                .post("/ExempleAuthorization/oauth/revoke_token");
+                .post("/logout");
 
         // Then check response
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR.value());
 
         // And check session
         assertThat(repository.findById(session.getId())).isNotNull();
+
+        // and check authorization
+        var request = authorizationServer.takeRequest();
+        assertThat(request.getPath()).isEqualTo("/ExempleAuthorization/oauth/revoke_token");
 
     }
 

@@ -121,12 +121,12 @@ class OAuthAccessTokenTest extends GatewayServerTestConfiguration {
             OAuth2AuthorizedClient authorizedClient = (OAuth2AuthorizedClient) attributes.get("exemple-app");
             assertAll(
                     () -> assertThat(authorizedClient.getAccessToken().getTokenValue()).isEqualTo(accessToken.serialize()),
-                    () -> assertThat(authorizedClient.getPrincipalName()).isEqualTo("app"));
+                    () -> assertThat(authorizedClient.getPrincipalName()).isEqualTo("anonymousUser"));
 
             // And check authorization server
             var request = authorizationServer.takeRequest();
             assertAll(
-                    () -> assertThat(request.getPath()).startsWith("/ExempleAuthorization/token"),
+                    () -> assertThat(request.getPath()).isEqualTo("/ExempleAuthorization/token"),
                     () -> assertThat(request.getMethod()).isEqualTo("POST"));
         }
 
@@ -158,7 +158,7 @@ class OAuthAccessTokenTest extends GatewayServerTestConfiguration {
             OAuth2AuthorizedClient authorizedClient = (OAuth2AuthorizedClient) attributes.get("exemple-app");
             assertAll(
                     () -> assertThat(authorizedClient.getAccessToken().getTokenValue()).isEqualTo(accessToken.serialize()),
-                    () -> assertThat(authorizedClient.getPrincipalName()).isEqualTo("app"));
+                    () -> assertThat(authorizedClient.getPrincipalName()).isEqualTo("anonymousUser"));
         }
 
         @Test
@@ -237,7 +237,7 @@ class OAuthAccessTokenTest extends GatewayServerTestConfiguration {
             OAuth2AuthorizedClient newAuthorizedClient = (OAuth2AuthorizedClient) newAttributes.get("exemple-app");
             assertAll(
                     () -> assertThat(newAuthorizedClient.getAccessToken().getTokenValue()).isEqualTo(newAccessToken.serialize()),
-                    () -> assertThat(newAuthorizedClient.getPrincipalName()).isEqualTo("app"));
+                    () -> assertThat(newAuthorizedClient.getPrincipalName()).isEqualTo("anonymousUser"));
         }
 
     }
